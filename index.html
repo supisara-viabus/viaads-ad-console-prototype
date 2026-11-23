@@ -756,7 +756,7 @@ tr.flash td{animation:flash 2.4s ease}
               </span>
             </div>
             <div class="mkt-n"><span id="mktP">0%</span> <span class="mkt-u">ของ MAU</span></div>
-            <div class="remark mkt-sub">~ <span id="mktN">0</span> คน</div>
+            <div class="remark mkt-sub"><span id="mktN">~ 0</span> คน</div>
           </div>
         </div>
       </div>
@@ -1197,9 +1197,14 @@ function calcAudience(){
   document.getElementById('anonN').textContent=fmt(anonAdd);
   document.getElementById('anonP').textContent=Math.round(anonAdd/MAU*100);   // share of all users, same base as Estimated audience size
   n=Math.round(n*nodeShare/100)*100;
+  if(!ageAll.checked&&!ageOn()){   // Range picked but not a valid range yet → no estimate until both ages are filled
+    document.getElementById('mktP').textContent='- %';
+    document.getElementById('mktN').textContent='-';
+    audienceSize=null;calcResults();return;
+  }
   const pct=n/MAU*100;
   document.getElementById('mktP').textContent=(pct>=99.95?'100':pct.toFixed(1))+'%';
-  document.getElementById('mktN').textContent=fmt(n);
+  document.getElementById('mktN').textContent='~ '+fmt(n);
   audienceSize=n;calcResults();
 }
 document.querySelectorAll('input[name=gender]').forEach(r=>r.onchange=calcAudience);
@@ -1239,6 +1244,7 @@ function calcResults(){
   const days=campaignDays(), total=num('impTotal'), supply=dau*cap;
   document.getElementById('dayTipT').textContent='จำนวนครั้งที่โฆษณาจะแสดงต่อวัน (Total impression ÷ '+(days?`${fmt(days)} วันตาม Campaign Date)`:'จำนวนวันของแคมเปญ)');
   const perDay=num('impDay');
+  if(audienceSize==null){imp.textContent='-';reach.textContent='-';return}   // audience not set yet
   if(!perDay){imp.textContent='0';reach.textContent='0';return}
   const got=Math.min(perDay,supply);
   imp.textContent=fmt(Math.round(got/100)*100);
