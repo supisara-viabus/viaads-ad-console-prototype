@@ -1229,8 +1229,8 @@ function campaignDays(){            // inclusive day count from Campaign Date; n
 /* Budget & Impression: 4 values cross-calculate.
    Total impression = Budget ÷ CPM × 1,000 · Impression per days = Total ÷ campaign days (End Date is always set). */
 function isUnl(){return document.getElementById('unlChk').checked}
-function setUnl(on){                // Unlimited: no Total impression, so Budget and Impression per days have no limit either
-  const ids=['budget','impTotal','impDay'];
+function setUnl(on){                // Unlimited: impressions are a free bonus, so Total and per-day have no limit; Budget stays what the client pays
+  const ids=['impTotal','impDay'];
   ids.forEach(id=>{const el=document.getElementById(id);
     if(on){el.dataset.prev=el.value;el.value='Unlimited';}else if(el.value==='Unlimited'){el.value=el.dataset.prev||'';}
     el.disabled=on;el.classList.toggle('is-unl',on)});
@@ -1412,7 +1412,7 @@ function openEdit(id){const a=ADS.find(x=>x.id===id);editId=id;$('dTitle').textC
 $('openCreate').onclick=openCreate;
 // End Date and Budget are required for every new or edited ad
 const _sync=syncState;
-syncState=function(){_sync();const b=$('submitCreate');if(!b.disabled&&(!$('endD').dataset.iso||(!isUnl()&&!num('budget'))))b.disabled=true};
+syncState=function(){_sync();const b=$('submitCreate');if(!b.disabled&&(!$('endD').dataset.iso||!num('budget')))b.disabled=true};
 ['budget','cpm','impTotal','impDay'].forEach(id=>$(id).addEventListener('input',()=>syncState()));
 document.addEventListener('click',()=>setTimeout(syncState));
 function readForm(){
@@ -1421,7 +1421,7 @@ function readForm(){
     start:new Date($('startD').dataset.iso),startT:$('startT').value||'00:00',end:new Date($('endD').dataset.iso),endT:$('endT').value||'23:59',
     target:document.querySelector('#targetSeg button.active').dataset.t==='node'?'Node':'Global',nodes:NODES.filter(n=>committed.has(n.id)).map(n=>n.name),nodeCount:null,
     gender:g,anon:g!=='all'&&$('anonChk').checked,age:ageOn()?[...ageRanges[0]]:null,aud:audienceSize,
-    budget:isUnl()?null:num('budget'),cpm:num('cpm'),total:isUnl()?null:num('impTotal')||null,perDay:isUnl()?null:num('impDay')||null,unl:isUnl(),
+    budget:num('budget'),cpm:num('cpm'),total:isUnl()?null:num('impTotal')||null,perDay:isUnl()?null:num('impDay')||null,unl:isUnl(),
     freq:$('freqOn').classList.contains('on')?num('freq'):null,maxSync:+$('maxSync').value||1,legacy:false};
 }
 $('submitCreate').onclick=()=>{
