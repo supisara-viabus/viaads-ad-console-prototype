@@ -373,6 +373,8 @@ td .muted{color:var(--text-tertiary)}
 .div-line{border-top:1px solid var(--border-on-slate);margin-top:var(--s-5)}
 .fi .fl-i{display:flex;margin-bottom:var(--s-2)}
 .fi .fl-i label{font-weight:500}
+.fi .unl{margin-top:var(--s-2)}
+.input.is-unl:disabled{color:var(--text-secondary)}
 .lim{align-items:center}
 .lim-l{display:flex;align-items:center;gap:var(--s-4);min-height:var(--ctl)}
 .fl-i{display:inline-flex;align-items:center;gap:var(--s-1);font-weight:500;line-height:1.35}
@@ -768,7 +770,7 @@ tr.flash td{animation:flash 2.4s ease}
         <div class="grid2">
           <div class="fi"><label class="fl" for="budget">Budget (THB)</label><input class="input" id="budget" inputmode="numeric" placeholder="0"></div>
           <div class="fi"><label class="fl" for="cpm">CPM (THB)</label><input class="input" id="cpm" inputmode="numeric" placeholder="0" value="30"></div>
-          <div class="fi"><span class="fl fl-i"><label for="impTotal">Total impression (Times)</label> <span class="tt-wrap"><button class="tt-btn" type="button" aria-label="Total impression คืออะไร" aria-describedby="totalTip"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button><span class="tt tt-c" role="tooltip" id="totalTip">จำนวนครั้งที่โฆษณาจะแสดงทั้งแคมเปญ (Budget ÷ CPM × 1,000)</span></span></span><input class="input" id="impTotal" inputmode="numeric" placeholder="0"></div>
+          <div class="fi"><span class="fl fl-i"><label for="impTotal">Total impression (Times)</label> <span class="tt-wrap"><button class="tt-btn" type="button" aria-label="Total impression คืออะไร" aria-describedby="totalTip"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button><span class="tt tt-c" role="tooltip" id="totalTip">จำนวนครั้งที่โฆษณาจะแสดงทั้งแคมเปญ (Budget ÷ CPM × 1,000)</span></span></span><input class="input" id="impTotal" inputmode="numeric" placeholder="0"><label class="cbx unl"><input type="checkbox" id="unlChk">Unlimited</label></div>
           <div class="fi"><span class="fl fl-i"><label for="impDay">Impression per days</label> <span class="tt-wrap"><button class="tt-btn" type="button" aria-label="Impression per days คืออะไร" aria-describedby="dayTip"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg></button><span class="tt tt-c tt-r" role="tooltip" id="dayTip"><span id="dayTipT">จำนวนครั้งที่โฆษณาจะแสดงต่อวัน (Total impression ÷ จำนวนวันของแคมเปญ)</span></span></span></span><input class="input" id="impDay" inputmode="numeric" placeholder="0"></div>
         </div>
         <div class="div-line"></div>
@@ -1226,7 +1228,18 @@ function campaignDays(){            // inclusive day count from Campaign Date; n
 }
 /* Budget & Impression: 4 values cross-calculate.
    Total impression = Budget ÷ CPM × 1,000 · Impression per days = Total ÷ campaign days (End Date is always set). */
+function isUnl(){return document.getElementById('unlChk').checked}
+function setUnl(on){                // Unlimited: no Total impression, so Budget and Impression per days have no limit either
+  const ids=['budget','impTotal','impDay'];
+  ids.forEach(id=>{const el=document.getElementById(id);
+    if(on){el.dataset.prev=el.value;el.value='Unlimited';}else if(el.value==='Unlimited'){el.value=el.dataset.prev||'';}
+    el.disabled=on;el.classList.toggle('is-unl',on)});
+  document.getElementById('unlChk').checked=on;
+  if(!on)pace('budget');else calcResults();
+}
+document.getElementById('unlChk').addEventListener('change',e=>{setUnl(e.target.checked);syncState()});
 function pace(src){
+  if(isUnl())return calcResults();
   const cpm=num('cpm'), days=campaignDays()||0;
   let total=num('impTotal');
   if(src==='budget'||src==='cpm'){total=cpm?num('budget')/cpm*1000:0;setNum('impTotal',total)}
@@ -1243,13 +1256,13 @@ function calcResults(){
   warn.hidden=true;
   const days=campaignDays(), total=num('impTotal'), supply=dau*cap;
   document.getElementById('dayTipT').textContent='จำนวนครั้งที่โฆษณาจะแสดงต่อวัน (Total impression ÷ '+(days?`${fmt(days)} วันตาม Campaign Date)`:'จำนวนวันของแคมเปญ)');
-  const perDay=num('impDay');
+  const perDay=isUnl()?Infinity:num('impDay');
   if(audienceSize==null){imp.textContent='-';reach.textContent='-';return}   // audience not set yet
   if(!perDay){imp.textContent='0';reach.textContent='0';return}
   const got=Math.min(perDay,supply);
   imp.textContent=fmt(Math.round(got/100)*100);
   reach.textContent=fmt(Math.round(Math.min(dau,got/AVG_FREQ)/100)*100);
-  if(perDay>supply){warn.hidden=false;
+  if(perDay>supply&&perDay!==Infinity){warn.hidden=false;
     const need=total?Math.ceil(total/Math.max(1,supply)):0;
     warn.textContent=`audience นี้รับได้ประมาณ ${fmt(Math.round(supply/100)*100)} impressions ต่อวัน (ตาม Frequency cap)`+(need?` ต้องใช้ประมาณ ${fmt(need)} วันจึงจะครบ Total impression ลองเลื่อน End Date หรือขยาย audience`:'');}
 }
@@ -1388,7 +1401,7 @@ function fillForm(a){                     // a = null → blank Create form
   if(a&&a.target==='Node'&&!committed.size)NODES.slice(0,3).forEach(n=>committed.add(n.id));
   renderChips();document.querySelector(`#targetSeg button[data-t=${a&&a.target==='Node'?'node':'global'}]`).click();
   $('cpm').value=a?nf(a.cpm):'30';$('budget').value=a&&a.budget?nf(a.budget):'';
-  $('impTotal').value='';$('impDay').value='';pace('budget');
+  setUnl(false);$('impTotal').value='';$('impDay').value='';pace('budget');if(a&&a.unl)setUnl(true);
   if(a&&a.perDay&&!campaignDays()){$('impDay').value=nf(a.perDay)}
   const fOn=$('freqOn').classList.contains('on'), want=a?a.freq!=null:true;if(fOn!==want)$('freqOn').click();
   $('freq').value=a&&a.freq?a.freq:3;$('maxSync').value=a?a.maxSync:2;syncHint();
@@ -1399,7 +1412,7 @@ function openEdit(id){const a=ADS.find(x=>x.id===id);editId=id;$('dTitle').textC
 $('openCreate').onclick=openCreate;
 // End Date and Budget are required for every new or edited ad
 const _sync=syncState;
-syncState=function(){_sync();const b=$('submitCreate');if(!b.disabled&&(!$('endD').dataset.iso||!num('budget')))b.disabled=true};
+syncState=function(){_sync();const b=$('submitCreate');if(!b.disabled&&(!$('endD').dataset.iso||(!isUnl()&&!num('budget'))))b.disabled=true};
 ['budget','cpm','impTotal','impDay'].forEach(id=>$(id).addEventListener('input',()=>syncState()));
 document.addEventListener('click',()=>setTimeout(syncState));
 function readForm(){
@@ -1408,7 +1421,7 @@ function readForm(){
     start:new Date($('startD').dataset.iso),startT:$('startT').value||'00:00',end:new Date($('endD').dataset.iso),endT:$('endT').value||'23:59',
     target:document.querySelector('#targetSeg button.active').dataset.t==='node'?'Node':'Global',nodes:NODES.filter(n=>committed.has(n.id)).map(n=>n.name),nodeCount:null,
     gender:g,anon:g!=='all'&&$('anonChk').checked,age:ageOn()?[...ageRanges[0]]:null,aud:audienceSize,
-    budget:num('budget'),cpm:num('cpm'),total:num('impTotal')||null,perDay:num('impDay')||null,
+    budget:isUnl()?null:num('budget'),cpm:num('cpm'),total:isUnl()?null:num('impTotal')||null,perDay:isUnl()?null:num('impDay')||null,unl:isUnl(),
     freq:$('freqOn').classList.contains('on')?num('freq'):null,maxSync:+$('maxSync').value||1,legacy:false};
 }
 $('submitCreate').onclick=()=>{
