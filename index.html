@@ -152,6 +152,7 @@ th .sort{display:inline-block;margin-left:var(--s-1);color:var(--slate-70);font-
 th.num,td.num{text-align:right}
 td{height:40px;padding:6px var(--s-4);border-bottom:1px solid var(--border-on-slate);vertical-align:middle;white-space:nowrap}
 tr:hover td{background:var(--bg-primary)}
+#rows tr{cursor:pointer}
 td .sub{color:var(--text-secondary)}
 td .muted{color:var(--text-tertiary)}
 .dot{display:inline-block;width:6px;height:6px;border-radius:var(--r-circle);background:var(--green-50);margin-right:var(--s-1);vertical-align:middle}
@@ -1001,7 +1002,7 @@ function renderRows(){
   </tr>`}).join('');
 }
 tb.addEventListener('click',e=>{const s=e.target.closest('.sw');if(s){const a=ADS[s.dataset.i];a.on=!a.on;renderRows();toast(`${a.on?'เปิด':'ปิด'}โฆษณา ${a.name} แล้ว`);return}
-  const d=e.target.closest('[data-detail]');if(d){e.preventDefault();openInfo(d.dataset.detail)}});
+  const d=e.target.closest('[data-detail]');if(d)e.preventDefault();const r=e.target.closest('tr[data-id]');if(r)openInfo(r.dataset.id)});
 
 /* ---- Phone templates ---- */
 let artSrc=null;
@@ -1506,7 +1507,7 @@ function renderInfo(){
     if(histTab==='date'){
       cols=[['d','Date',0],['v','Daily impression',1],['cum','Total impression',1],['c','Link clicked',1],['ctr','CTR',1]];
       rows=h.map(r=>({...r,ctr:ctr(r.c,r.v),cells:[`${p2d(r.d.getDate())}/${p2d(r.d.getMonth()+1)}/${r.d.getFullYear()+543}`,
-        nf(r.v)+(a.perDay&&r.v>=a.perDay?'<span class="lim-tag">ครบ limit</span>':''),nf(r.cum),nf(r.c),ctr(r.c,r.v).toFixed(2)+'%']}));
+        nf(r.v)+(a.perDay&&r.v>=a.perDay?'<span class="lim-tag">Capped</span>':''),nf(r.cum),nf(r.c),ctr(r.c,r.v).toFixed(2)+'%']}));
     }else{
       const names=a.target==='Node'&&a.nodes.length?a.nodes:NODES.slice(0,6).map(n=>n.name), r=rng(a.id+'n');
       let w=names.map(()=>.3+r());const sw=w.reduce((x,y)=>x+y,0);
